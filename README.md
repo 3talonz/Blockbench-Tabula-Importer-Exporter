@@ -6,6 +6,7 @@ Download tbl_import_export.js from Releases. Open Blockbench, and find File -> P
 ## How to use:
 You should be able to import Tabula models for Modded Entity type projects in Blockbench through File -> Import -> Import Tabula Model (.tbl) Custom
 You should also be able to export Modded Entity type projects in Blockbench as Tabula models through File -> Export -> Export to Tabula (.tbl) Custom
+PLEASE ENSURE THAT YOUR GROUPS OR CUBES DO NOT HAVE SPACES IN THEIR NAMES
 ## Fixes:
 * UV mirrors should now be imported/exported correctly
 * Inflate can now be imported by calculating the minimum value of expandX, expandY, and expandZ of a cube
