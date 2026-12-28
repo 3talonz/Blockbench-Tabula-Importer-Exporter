@@ -295,12 +295,13 @@ SOFTWARE.
     });
 
     function loadTabulaModel(data) {
+        const json = JSON.parse(data);
+        const existingRoots = new Set(Project.outliner);
         Undo.initEdit({
             outliner: true,
             bitmap: true,
             uv_mode: true
         });
-        var json = JSON.parse(data);
 
         var version = json.projVersion || 0;
 
@@ -327,21 +328,28 @@ SOFTWARE.
                     }
                 ).addTo();
                 rootGroup.init();
-                if (json.cubeGroups){
-                    Blockbench.showMessageBox({
-                    title: "Warning",
-                    message: "Tabula Model version <5 with cubeGroups(Folders) detected.\nThese as well as all child groups/cubes cannot be properly imported at the moment and may have resulted in a broken import.\nPlease consider importing a model without cubeGroups"
-                    });
-                }
-                // json.cubeGroups.forEach(bone => readTblBone(bone, version, rootGroup)); // currently line doesn't do anything because it cannot build proper hierarchy
-                json.cubes.forEach(cube => readTblBone(cube, version, rootGroup));
+                readLegacyContents(json, version, rootGroup);
                 break;
         }
-        //flip model to correct orientation before displaying to interface
-        flipX();
+        flipX(Project.outliner.filter(node => !existingRoots.has(node)));
 
         Undo.finishEdit('Import Tabula Model');
         Canvas.updateAll();
+    }
+
+    function readLegacyContents(json, version, parentGroup) {
+        for (const cube of json.cubes || []) {
+            readTblBone(cube, version, parentGroup);
+        }
+        for (const folder of json.cubeGroups || []) {
+            // Tabula folders organize cubes without adding a transform.
+            const group = new Group({
+                name: folder.name,
+                origin: parentGroup.origin.slice(),
+                visibility: !folder.hidden
+            }).addTo(parentGroup).init();
+            readLegacyContents(folder, version, group);
+        }
     }
 
     function readTblBone(json, version, parentGroup) {
@@ -355,6 +363,8 @@ SOFTWARE.
                 });
                 break;
             case 2:
+            case 4:
+                // The X and Y coordinate flips preserve the sign of Z rotations.
                 group = new Group({
                     name: json.name,
                     //origin: [parentGroup.origin[0] + json.position[0], parentGroup.origin[1] - json.position[1], parentGroup.origin[2] + json.position[2]],
@@ -404,8 +414,10 @@ SOFTWARE.
                 break;
             default:
                 cube = new Cube({
+                    box_uv: true,
                     mirror_uv: !json.txMirror,
                     name: json.name,
+                    visibility: !json.hidden,
                     from: [parentGroup.origin[0] + json.offset[0], parentGroup.origin[1] - json.offset[1] - json.dimensions[1], parentGroup.origin[2] + json.offset[2]],
                     to: [parentGroup.origin[0] + json.offset[0] + json.dimensions[0], parentGroup.origin[1] - json.offset[1], parentGroup.origin[2] + json.offset[2] + json.dimensions[2]],
                     inflate: json.mcScale,
@@ -428,7 +440,7 @@ SOFTWARE.
         icon: 'fa-cubes',
         description: 'Allows importing and exporting of Tabula files',
         tags: ["Minecraft: Java Edition"],
-        version: '1.8.0',
+        version: '1.8.1',
         variant: 'desktop',
 
         onload() {
